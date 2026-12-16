@@ -1,0 +1,22 @@
+name: cloudtower
+display_name: SmartX CloudTower
+cli_name: occtl
+category: cloud-platform
+homepage: https://github.com/smartxworks/cloudtower-api-doc-tauri
+description: Generated occtl CLI and agent Skill for SmartX CloudTower clusters, hosts, virtual machines, storage, networking, snapshots, and alerts.
+maintainers:
+  - github: zdyxry
+  - github: samzong
+auth:
+  type: custom
+  notes: >-
+    For 573 operations, CloudTower uses the raw session token as an API key
+    in the Authorization header without a Bearer prefix. Three operations are public.
+    GetResourceChanges (GET /v2/api/resource-changes) uses HTTP Basic authentication.
+    Use LDAP for directory accounts or LOCAL for local accounts.
+    Send the login JSON to `occtl user login --file - -o json` on standard input.
+    Pipe the token from `jq -r '.data.token'` to
+    `occtl auth login --hostname <host> --auth-type apikey --with-token`.
+smoke:
+  intent: vm snapshot
+  expect: create-vm-snapshot
