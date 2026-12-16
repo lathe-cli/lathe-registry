@@ -1,0 +1,99 @@
+cli:
+  name: occtl
+  short: CloudTower operation CLI generated from the 4.9 OpenAPI contract
+  command_path: auto
+
+auth:
+  default_type: apikey
+  api_key_header: Authorization
+  validate:
+    method: POST
+    path: /v2/api/get-my-info
+    display:
+      username_field: username
+      fallback_field: name
+    assert:
+      field: id
+      non_empty: true
+
+skill:
+  bundle: true
+
+workflow:
+  version: 1
+  commands:
+    - use: cluster-overview
+      short: List clusters, hosts, and VMs
+      steps:
+        - id: clusters
+          uses: tower.GetClusters
+          set:
+            first: "20"
+        - id: hosts
+          uses: tower.GetHosts
+          set:
+            first: "20"
+        - id: vms
+          uses: tower.GetVms
+          set:
+            first: "20"
+      output:
+        steps: [clusters, hosts, vms]
+
+    - use: locate-vm
+      short: Find a VM by name within a cluster
+      inputs:
+        - name: vm_name
+          flag: vm
+          type: string
+          required: true
+        - name: cluster_name
+          flag: cluster
+          type: string
+          required: true
+      steps:
+        - id: cluster
+          uses: tower.GetClusters
+          set_str:
+            where.name: ${input.cluster_name}
+        - id: vms
+          uses: tower.GetVms
+          set_str:
+            where.name: ${input.vm_name}
+            where.cluster.name: ${input.cluster_name}
+      output:
+        from: ${steps.vms}
+
+    - use: snapshot-prep
+      short: Show a VM and its snapshots before a snapshot change
+      inputs:
+        - name: vm_name
+          flag: vm
+          type: string
+          required: true
+      steps:
+        - id: vm
+          uses: tower.GetVms
+          set_str:
+            where.name: ${input.vm_name}
+        - id: snapshots
+          uses: tower.GetVmSnapshots
+          set_str:
+            where.vm.name: ${input.vm_name}
+      output:
+        steps: [vm, snapshots]
+
+    - use: cluster-health
+      short: List clusters and current alerts
+      steps:
+        - id: clusters
+          uses: tower.GetClusters
+          set:
+            first: "20"
+        - id: alerts
+          uses: tower.GetAlerts
+          set:
+            first: "20"
+            where.ended: "false"
+      output:
+        steps: [clusters, alerts]
