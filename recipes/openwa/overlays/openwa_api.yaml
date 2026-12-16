@@ -11,7 +11,7 @@
 #   }
 #
 # 模板里有 3 个变量，只声明了 2 个参数。{path} 永远无法被填充，
-# 生成的命令会带着字面量 {path} 发请求，因此这 5 个操作不可用。
+# 生成的命令会带着字面量 {path} 发请求，因此这 7 个操作不可用。
 #
 # overlay 只能改已有参数、不能新增缺失参数，所以这里用 ignore 移除。
 # 上游修好后可以删掉这一段。
@@ -41,5 +41,15 @@ commands:
   ingress-controller-receive-patch:
     match:
       method: PATCH
+      path: /api/ingress/{pluginId}/{instanceId}/{path}
+    ignore: true
+  ingress-controller-receive-head:
+    match:
+      method: HEAD
+      path: /api/ingress/{pluginId}/{instanceId}/{path}
+    ignore: true
+  ingress-controller-receive-options:
+    match:
+      method: OPTIONS
       path: /api/ingress/{pluginId}/{instanceId}/{path}
     ignore: true

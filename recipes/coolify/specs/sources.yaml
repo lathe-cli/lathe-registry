@@ -8,3 +8,6 @@ sources:
     openapi3:
       files:
         - openapi.yaml
+      tag_groups:
+        Service applications: service-applications
+        Service databases: service-databases

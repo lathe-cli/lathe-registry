@@ -8,3 +8,5 @@ sources:
     openapi3:
       files:
         - swagger.yml
+      schema_refs:
+        "https://raw.githubusercontent.com/TykTechnologies/tyk/refs/heads/master/apidef/oas/schema/3.0.json": apidef/oas/schema/3.0.json
