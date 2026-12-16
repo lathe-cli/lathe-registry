@@ -9,3 +9,5 @@ sources:
     openapi3:
       files:
         - clients/ts-sdk/openapi.json
+      tag_groups:
+        Chunk Group: chunk-group

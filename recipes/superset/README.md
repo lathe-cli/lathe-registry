@@ -12,7 +12,7 @@ Superset repository, and generated code is not the source of truth.
   security, and other Superset API operations (273 commands across 38 groups).
 
 The overlay excludes three operations whose parameter or multipart schemas
-Lathe v0.7.0-rc.1 does not support:
+Lathe v0.10.0-rc.2 does not support:
 
 - `GET /api/v1/security/roles/search/`
 - `POST /api/v1/database/{pk}/upload/`
@@ -47,7 +47,7 @@ superset skill install --scope user --agent codex --yes
 superset commands schema --json
 superset commands --json
 superset search "list dashboards" --json
-superset commands show superset dashboards get-api-v1dashboard --json
+superset commands show dashboards get-dashboard --json
 ```
 
 Search results are discovery only. Inspect command details before execution.

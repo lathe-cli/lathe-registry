@@ -8,3 +8,16 @@ sources:
     openapi3:
       files:
         - docs/static/resources/openapi.json
+      tag_groups:
+        Dashboard Filter State: dashboard-filter-state
+        Dashboard Permanent Link: dashboard-permanent-link
+        Explore Form Data: explore-form-data
+        Explore Permanent Link: explore-permanent-link
+        SQL Lab: sql-lab
+        SQL Lab Permanent Link: sql-lab-permanent-link
+        Security Groups: security-groups
+        Security Permissions: security-permissions
+        Security Permissions on Resources (View Menus): security-permissions-on-resources
+        Security Resources (View Menus): security-resources
+        Security Roles: security-roles
+        Security Users: security-users

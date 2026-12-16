@@ -1408,7 +1408,7 @@ commands:
     params:
       page:     { default: "1" }
       pageSize: { default: "20" }
-      end-time: { help: "结束时间 unix ms (int64)" }
+      endTime: { help: "结束时间 unix ms (int64)" }
       lookback: { help: "回退时长 ms (int64)" }
 
   get-service-detail:
@@ -1692,13 +1692,13 @@ commands:
     params:
       cluster:
         help: "集群 UUID（与 --cluster-name 二选一，至少传一个）"
-      cluster-name:
+      clusterName:
         help: "集群名（与 --cluster 二选一）"
-      end-time:    { help: "结束时间 unix ms（必填）" }
+      endTime:    { help: "结束时间 unix ms（必填）" }
       lookback:    { help: "回退时长 ms（必填）" }
       step:        { help: "采样步长 ms（必填）" }
-      rate-per:    { help: "变化率计算窗口 ms（必填）" }
-      span-kinds:
+      ratePer:    { help: "变化率计算窗口 ms（必填）" }
+      spanKinds:
         help: |
           可重复，逻辑 OR。默认 [SPAN_KIND_SERVER]。可选：
             SPAN_KIND_SERVER | SPAN_KIND_CLIENT |
@@ -1937,7 +1937,7 @@ commands:
             AVG_LATENCY  返回值单位 ms
             ERR_RATE     返回值为百分比
           省略时默认 [AVG_LATENCY, ERR_RATE]。
-      span-kinds:
+      spanKinds:
         help: |
           OTel span kind 过滤（逻辑 OR），可重复。常用值：
             SPAN_KIND_SERVER   入站服务端
@@ -1985,7 +1985,7 @@ commands:
           单一排序字段，格式 "<field>[,asc|desc]"，仅省略方向时默认 desc。
           支持：job_name,desc | job_name,asc | create_at,desc | create_at,asc
           默认：create_at,desc
-      fuzzy-name:
+      fuzzyName:
         help: "在 jobName 等字段做模糊匹配"
 
   get-probe:

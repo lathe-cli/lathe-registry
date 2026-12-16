@@ -10,7 +10,7 @@ Tyk repository, and generated code is not the source of truth.
 
 - `tyk`: the Tyk Gateway management API — APIs, keys, policies, certificates,
   OAuth clients, org quotas, cache invalidation, hot reload, and health
-  (65 commands across 18 groups).
+  (65 commands across 15 groups).
 
 ## Auth
 

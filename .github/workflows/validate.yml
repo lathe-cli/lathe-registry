@@ -34,7 +34,7 @@ concurrency:
 env:
   # Pinned to a release, not a moving ref: the gate's verdict is only meaningful
   # against a known Lathe, and it is recorded as build provenance.
-  LATHE_REF: v0.7.0-rc.1
+  LATHE_REF: v0.10.0-rc.2
   LATHE_SPECS_CACHE: ${{ github.workspace }}/.cache
 
 jobs:
@@ -48,7 +48,7 @@ jobs:
           cache: npm
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.25"
+          go-version: "1.26"
       - name: Install lathe
         run: |
           go install github.com/lathe-cli/lathe/cmd/lathe@${LATHE_REF}

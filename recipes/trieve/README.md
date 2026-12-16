@@ -9,7 +9,7 @@ Trieve repository, and generated code is not the source of truth.
 ## Modules
 
 - `trieve`: the full Trieve API — chunks, datasets, groups, files, analytics,
-  organizations, users, and more (133 commands across 20 groups).
+  organizations, users, and more (133 commands across 18 groups).
 
 ## Auth
 
@@ -45,7 +45,7 @@ It writes the Skill to the agent's skills directory (e.g.
 trieve commands schema --json
 trieve commands --json
 trieve search "search chunks" --json
-trieve commands show trieve chunk chunks-2 --json
+trieve commands show Trieve chunk search-chunks --json
 ```
 
 Search results are discovery only. Inspect command details before execution.
