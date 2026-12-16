@@ -1,0 +1,1047 @@
+defaults:
+  commands:
+    - match_commands: ["get-*"]
+      mutation: read
+      body:
+        empty_object: true
+        flags:
+          - first
+          - last
+          - skip
+          - after
+          - before
+          - orderBy
+          - where.id
+          - where.name
+          - where.name_contains
+          - where.local_id
+groups:
+  ApiInfo: {short: API metadata}
+  User: {short: Authentication and user accounts}
+  Vm: {short: Virtual machines}
+  Cluster: {short: Clusters}
+  Host: {short: Hosts}
+  Datacenter: {short: Datacenters}
+  Organization: {short: Organizations}
+  Vlan: {short: VLAN networks}
+  Nic: {short: Physical NICs}
+  Disk: {short: Disks}
+  ElfDataStore: {short: ELF datastores}
+  VmVolume: {short: VM volumes}
+  VmNic: {short: VM NICs}
+  VmSnapshot: {short: VM snapshots}
+  VmTemplate: {short: VM templates}
+  Task: {short: Tasks}
+  Label: {short: Labels}
+  License: {short: Licenses}
+  Alert: {short: Alerts}
+  IscsiLun: {short: iSCSI LUNs}
+  IscsiTarget: {short: iSCSI targets}
+  NvmfNamespace: {short: NVMe-oF namespaces}
+  NvmfSubsystem: {short: NVMe-oF subsystems}
+  NfsExport: {short: NFS exports}
+  ElfImage: {short: ELF images}
+  ContentLibraryImage: {short: Content library images}
+  ContentLibraryVmTemplate: {short: Content library VM templates}
+  SvtImage: {short: SVT images}
+  VmFolder: {short: VM folders}
+  VmDisk: {short: VM disks}
+  VmVolumeSnapshot: {short: VM volume snapshots}
+  IscsiLunSnapshot: {short: iSCSI LUN snapshots}
+  NvmfNamespaceSnapshot: {short: NVMe-oF namespace snapshots}
+  Zone: {short: Zones}
+  Witness: {short: Witnesses}
+  Vds: {short: Virtual distributed switches}
+  UsbDevice: {short: USB devices}
+  GpuDevice: {short: GPU devices}
+  PciDevice: {short: PCI devices}
+  SnapshotPlan: {short: Snapshot plans}
+  SnapshotGroup: {short: Snapshot groups}
+  ConsistencyGroup: {short: Consistency groups}
+  BackupPlan: {short: Backup plans}
+  EverouteCluster: {short: Everoute clusters}
+  SecurityPolicy: {short: Security policies}
+  IsolationPolicy: {short: Isolation policies}
+  Application: {short: Applications}
+  EntityFilter: {short: Entity filters}
+  AlertRule: {short: Alert rules}
+  SystemAuditLog: {short: System audit logs}
+  UserAuditLog: {short: User audit logs}
+  GlobalSettings: {short: Global settings}
+  ClusterSettings: {short: Cluster settings}
+  Metrics: {short: Metrics}
+  VmPlacementGroup: {short: VM placement groups}
+  SecurityGroup: {short: Security groups}
+  LogCollection: {short: Log collections}
+  UploadTask: {short: Upload tasks}
+  ReplicationPlan: {short: Replication plans}
+  DiscoveredHost: {short: Discovered hosts}
+  DiskPool: {short: Disk pools}
+commands:
+  get-api-version: {short: Return the CloudTower API version}
+  login:
+    short: Sign in and return an Authorization token
+    long: |
+      Call POST /v2/api/login with JSON on stdin (`--file -`) or from a file (`--file`).
+      Save data.token, then store it with `occtl auth login --auth-type apikey --with-token`.
+    example: |
+      jq -n '{username: env.OCCTL_USERNAME, password: env.OCCTL_PASSWORD, source: "LDAP"}' \
+        | occtl user login --file - -o json
+  get-my-info:
+    short: Return the authenticated user
+    output:
+      default_columns: [id, name, username]
+  get-vms:
+    short: List virtual machines
+    notes: ['Default table output surfaces vCPU, memory, and storage size fields with human-readable units when the API returns them.']
+    example: |
+      occtl vm get-vms --first 10 -o json
+
+      occtl vm get-vms --set-str where.name_contains=xxx -o json
+
+      occtl vm get-vms --set-str where.cluster.datacenters_some.name=<datacenter-name> -o json
+    output:
+      default_columns: [id, name, status, ips, vcpu, memory, used_size, provisioned_size]
+      column_labels: {vcpu: vCPU, memory: Memory, used_size: Storage Used, provisioned_size: Storage Provisioned}
+      column_formats: {memory: bytes, used_size: bytes, provisioned_size: bytes}
+      column_alignments: {vcpu: right, memory: right, used_size: right, provisioned_size: right}
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - host: `where.host.name=<host-name>`
+        - datacenter: `where.cluster.datacenters_some.name=<datacenter-name>`
+    search_terms: [cluster, host, datacenter]
+  get-clusters:
+    short: List clusters
+    notes: ['Default table output surfaces CPU, memory, and storage used/total resource fields with human-readable units when the API returns them.']
+    example: |
+      occtl cluster get-clusters --first 10 -o json
+
+      occtl cluster get-clusters --set-str where.name_contains=xxx -o json
+
+      occtl cluster get-clusters --set-str where.vms_some.name=<vm-name> -o json
+    output:
+      default_columns: [id, name, used_cpu_hz, total_cpu_hz, used_memory_bytes, total_memory_bytes, used_data_space, total_data_capacity]
+      column_labels: {used_cpu_hz: CPU Used, total_cpu_hz: CPU Total, used_memory_bytes: Memory Used, total_memory_bytes: Memory Total, used_data_space: Storage Used, total_data_capacity: Storage Total}
+      column_formats: {used_cpu_hz: hz, total_cpu_hz: hz, used_memory_bytes: bytes, total_memory_bytes: bytes, used_data_space: bytes, total_data_capacity: bytes}
+      column_alignments: {used_cpu_hz: right, total_cpu_hz: right, used_memory_bytes: right, total_memory_bytes: right, used_data_space: right, total_data_capacity: right}
+    long: |
+      Relation filters:
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.hosts_some.name=<host-name>`
+        - datacenter: `where.datacenters_some.name=<datacenter-name>`
+    search_terms: [vm, host, datacenter]
+  get-hosts:
+    short: List hosts
+    example: |
+      occtl host get-hosts --first 10 -o json
+
+      occtl host get-hosts --set-str where.name_contains=xxx -o json
+
+      occtl host get-hosts --set-str where.cluster.datacenters_some.name=<datacenter-name> -o json
+    output:
+      default_columns: [id, name, management_ip, status]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - datacenter: `where.cluster.datacenters_some.name=<datacenter-name>`
+    search_terms: [cluster, vm, datacenter]
+  get-datacenters:
+    short: List datacenters
+    output:
+      default_columns: [id, name, cluster_num, host_num, vm_num]
+    long: |
+      Relation filters:
+        - cluster: `where.clusters_some.name=<cluster-name>`
+        - vm: `where.clusters_some.vms_some.name=<vm-name>`
+        - host: `where.clusters_some.hosts_some.name=<host-name>`
+    example: |
+      occtl datacenter get-datacenters --first 10 -o json
+
+      occtl datacenter get-datacenters --set-str where.name_contains=xxx -o json
+
+      occtl datacenter get-datacenters --set-str where.clusters_some.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-organizations:
+    short: List organizations
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.datacenters_some.clusters_some.name=<cluster-name>`
+        - vm: `where.datacenters_some.clusters_some.vms_some.name=<vm-name>`
+        - host: `where.datacenters_some.clusters_some.hosts_some.name=<host-name>`
+    example: |
+      occtl organization get-organizations --first 10 -o json
+
+      occtl organization get-organizations --set-str where.name_contains=xxx -o json
+
+      occtl organization get-organizations --set-str where.datacenters_some.clusters_some.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vlans:
+    short: List VLANs
+    output:
+      default_columns: [id, name, type, vlan_id]
+    long: |
+      Relation filters:
+        - cluster: `where.vds.cluster.name=<cluster-name>`
+        - vm: `where.vm_nics_some.vm.name=<vm-name>`
+        - host: `where.labels_some.hosts_some.name=<host-name>`
+    example: |
+      occtl vlan get-vlans --first 10 -o json
+
+      occtl vlan get-vlans --set-str where.name_contains=xxx -o json
+
+      occtl vlan get-vlans --set-str where.vds.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-nics:
+    short: List physical NICs
+    output:
+      default_columns: [id, name, ip_address, mac_address, up]
+    long: |
+      Relation filters:
+        - cluster: `where.host.cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.host.name=<host-name>`
+    example: |
+      occtl nic get-nics --first 10 -o json
+
+      occtl nic get-nics --set-str where.name_contains=xxx -o json
+
+      occtl nic get-nics --set-str where.host.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-disks:
+    short: List disks
+    output:
+      default_columns: [id, name, health_status, size, type]
+    long: |
+      Relation filters:
+        - cluster: `where.host.cluster.name=<cluster-name>`
+        - vm: `where.host.vms_some.name=<vm-name>`
+        - host: `where.host.name=<host-name>`
+    example: |
+      occtl disk get-disks --first 10 -o json
+
+      occtl disk get-disks --set-str where.name_contains=xxx -o json
+
+      occtl disk get-disks --set-str where.host.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-elf-data-stores:
+    short: List ELF datastores
+    output:
+      default_columns: [id, name, type]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl elfdatastore get-elf-data-stores --first 10 -o json
+
+      occtl elfdatastore get-elf-data-stores --set-str where.name_contains=xxx -o json
+
+      occtl elfdatastore get-elf-data-stores --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vm-volumes:
+    short: List VM volumes
+    output:
+      default_columns: [id, name, size, sharing]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl vmvolume get-vm-volumes --first 10 -o json
+
+      occtl vmvolume get-vm-volumes --set-str where.name_contains=xxx -o json
+
+      occtl vmvolume get-vm-volumes --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vm-nics:
+    short: List VM NICs
+    output:
+      default_columns: [id, ip_address, mac_address, enabled]
+    long: |
+      Relation filters:
+        - cluster: `where.vm.cluster.name=<cluster-name>`
+        - vm: `where.vm.name=<vm-name>`
+        - host: `where.nic.host.name=<host-name>`
+    example: |
+      occtl vmnic get-vm-nics --first 10 -o json
+
+      occtl vmnic get-vm-nics --set-str where.local_id=<local-id> -o json
+
+      occtl vmnic get-vm-nics --set-str where.vm.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vm-snapshots:
+    short: List VM snapshots
+    output:
+      default_columns: [id, name, consistent_type, size]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.vm.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl vmsnapshot get-vm-snapshots --first 10 -o json
+
+      occtl vmsnapshot get-vm-snapshots --set-str where.name_contains=xxx -o json
+
+      occtl vmsnapshot get-vm-snapshots --set-str where.cluster.hosts_some.name=<host-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vm-templates:
+    short: List VM templates
+    output:
+      default_columns: [id, name, vcpu, memory]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl vmtemplate get-vm-templates --first 10 -o json
+
+      occtl vmtemplate get-vm-templates --set-str where.name_contains=xxx -o json
+
+      occtl vmtemplate get-vm-templates --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-users:
+    short: List users
+    output:
+      default_columns: [id, name, username, source]
+    long: |
+      Relation filters:
+        - user role next: `where.roles_some.name=<user-role-next-name>`
+    example: |
+      occtl user get-users --first 10 -o json
+
+      occtl user get-users --set-str where.name_contains=xxx -o json
+
+      occtl user get-users --set-str where.roles_some.name=<user-role-next-name> -o json
+    search_terms: [user role next]
+  get-tasks:
+    short: List tasks
+    output:
+      default_columns: [id, description, status, finished_at]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl task get-tasks --first 10 -o json
+
+      occtl task get-tasks --set-str where.id=<id> -o json
+
+      occtl task get-tasks --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-labels:
+    short: List labels
+    output:
+      default_columns: [id, key, value]
+    long: |
+      Relation filters:
+        - cluster: `where.clusters_some.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.hosts_some.name=<host-name>`
+    example: |
+      occtl label get-labels --first 10 -o json
+
+      occtl label get-labels --set-str where.id=<id> -o json
+
+      occtl label get-labels --set-str where.clusters_some.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-licenses:
+    short: List licenses
+    output:
+      default_columns: [id, type, expire_date]
+    example: |
+      occtl license get-licenses --first 10 -o json
+
+      occtl license get-licenses --set-str where.id=<id> -o json
+    search_terms: []
+  get-alerts:
+    short: List alerts
+    output:
+      default_columns: [id, severity, message, ended]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.host.name=<host-name>`
+    example: |
+      occtl alert get-alerts --first 10 -o json
+
+      occtl alert get-alerts --set where.ended=false -o json
+
+      occtl alert get-alerts --set-str where.local_id=<local-id> -o json
+
+      occtl alert get-alerts --set-str where.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-iscsi-luns:
+    short: List iSCSI LUNs
+    output:
+      default_columns: [id, name, assigned_size]
+    long: |
+      Relation filters:
+        - cluster: `where.consistency_group.cluster.name=<cluster-name>`
+        - vm: `where.replication_plans_some.vms_some.name=<vm-name>`
+        - host: `where.labels_some.hosts_some.name=<host-name>`
+    example: |
+      occtl iscsilun get-iscsi-luns --first 10 -o json
+
+      occtl iscsilun get-iscsi-luns --set-str where.name_contains=xxx -o json
+
+      occtl iscsilun get-iscsi-luns --set-str where.consistency_group.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-iscsi-targets:
+    short: List iSCSI targets
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl iscsitarget get-iscsi-targets --first 10 -o json
+
+      occtl iscsitarget get-iscsi-targets --set-str where.name_contains=xxx -o json
+
+      occtl iscsitarget get-iscsi-targets --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-nvmf-namespaces:
+    short: List NVMe-oF namespaces
+    output:
+      default_columns: [id, name, assigned_size]
+    long: |
+      Relation filters:
+        - cluster: `where.consistency_group.cluster.name=<cluster-name>`
+        - vm: `where.snapshot_plans_some.vms_some.name=<vm-name>`
+        - host: `where.labels_some.hosts_some.name=<host-name>`
+    example: |
+      occtl nvmfnamespace get-nvmf-namespaces --first 10 -o json
+
+      occtl nvmfnamespace get-nvmf-namespaces --set-str where.name_contains=xxx -o json
+
+      occtl nvmfnamespace get-nvmf-namespaces --set-str where.consistency_group.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-nvmf-subsystems:
+    short: List NVMe-oF subsystems
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl nvmfsubsystem get-nvmf-subsystems --first 10 -o json
+
+      occtl nvmfsubsystem get-nvmf-subsystems --set-str where.name_contains=xxx -o json
+
+      occtl nvmfsubsystem get-nvmf-subsystems --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-nfs-exports:
+    short: List NFS exports
+    output:
+      default_columns: [id, name, replica_num]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl nfsexport get-nfs-exports --first 10 -o json
+
+      occtl nfsexport get-nfs-exports --set-str where.name_contains=xxx -o json
+
+      occtl nfsexport get-nfs-exports --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-elf-images:
+    short: List ELF images
+    output:
+      default_columns: [id, name, size]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl elfimage get-elf-images --first 10 -o json
+
+      occtl elfimage get-elf-images --set-str where.name_contains=xxx -o json
+
+      occtl elfimage get-elf-images --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-content-library-images:
+    short: List content library images
+    output:
+      default_columns: [id, name, size]
+    long: |
+      Relation filters:
+        - cluster: `where.clusters_some.name=<cluster-name>`
+        - vm: `where.vm_snapshots_some.vm.name=<vm-name>`
+        - host: `where.clusters_some.hosts_some.name=<host-name>`
+    example: |
+      occtl contentlibraryimage get-content-library-images --first 10 -o json
+
+      occtl contentlibraryimage get-content-library-images --set-str where.name_contains=xxx -o json
+
+      occtl contentlibraryimage get-content-library-images --set-str where.vm_snapshots_some.vm.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-content-library-vm-templates:
+    short: List content library VM templates
+    output:
+      default_columns: [id, name, os, size]
+    long: |
+      Relation filters:
+        - cluster: `where.clusters_some.name=<cluster-name>`
+        - vm: `where.clusters_some.vms_some.name=<vm-name>`
+        - host: `where.clusters_some.hosts_some.name=<host-name>`
+    example: |
+      occtl contentlibraryvmtemplate get-content-library-vm-templates --first 10 -o json
+
+      occtl contentlibraryvmtemplate get-content-library-vm-templates --set-str where.name_contains=xxx -o json
+
+      occtl contentlibraryvmtemplate get-content-library-vm-templates --set-str where.clusters_some.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-svt-images:
+    short: List SVT images
+    output:
+      default_columns: [id, name, size]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl svtimage get-svt-images --first 10 -o json
+
+      occtl svtimage get-svt-images --set-str where.name_contains=xxx -o json
+
+      occtl svtimage get-svt-images --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vm-folders:
+    short: List VM folders
+    output:
+      default_columns: [id, name, vm_num]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl vmfolder get-vm-folders --first 10 -o json
+
+      occtl vmfolder get-vm-folders --set-str where.name_contains=xxx -o json
+
+      occtl vmfolder get-vm-folders --set-str where.cluster.hosts_some.name=<host-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vm-disks:
+    short: List VM disks
+    output:
+      default_columns: [id, boot, device]
+    long: |
+      Relation filters:
+        - cluster: `where.elf_image.cluster.name=<cluster-name>`
+        - vm: `where.vm.name=<vm-name>`
+        - host: `where.vm.host.name=<host-name>`
+    example: |
+      occtl vmdisk get-vm-disks --first 10 -o json
+
+      occtl vmdisk get-vm-disks --set-str where.id=<id> -o json
+
+      occtl vmdisk get-vm-disks --set-str where.elf_image.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vm-volume-snapshots:
+    short: List VM volume snapshots
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl vmvolumesnapshot get-vm-volume-snapshots --first 10 -o json
+
+      occtl vmvolumesnapshot get-vm-volume-snapshots --set-str where.name_contains=xxx -o json
+
+      occtl vmvolumesnapshot get-vm-volume-snapshots --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-iscsi-lun-snapshots:
+    short: List iSCSI LUN snapshots
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.snapshot_group.cluster.name=<cluster-name>`
+        - vm: `where.labels_some.vms_some.name=<vm-name>`
+        - host: `where.labels_some.hosts_some.name=<host-name>`
+    example: |
+      occtl iscsilunsnapshot get-iscsi-lun-snapshots --first 10 -o json
+
+      occtl iscsilunsnapshot get-iscsi-lun-snapshots --set-str where.name_contains=xxx -o json
+
+      occtl iscsilunsnapshot get-iscsi-lun-snapshots --set-str where.snapshot_group.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-nvmf-namespace-snapshots:
+    short: List NVMe-oF namespace snapshots
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.nvmf_subsystem.cluster.name=<cluster-name>`
+        - vm: `where.labels_some.vms_some.name=<vm-name>`
+        - host: `where.labels_some.hosts_some.name=<host-name>`
+    example: |
+      occtl nvmfnamespacesnapshot get-nvmf-namespace-snapshots --first 10 -o json
+
+      occtl nvmfnamespacesnapshot get-nvmf-namespace-snapshots --set-str where.name_contains=xxx -o json
+
+      occtl nvmfnamespacesnapshot get-nvmf-namespace-snapshots --set-str where.nvmf_subsystem.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-zones:
+    short: List zones
+    output:
+      default_columns: [id, local_id, host_num, vm_num]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.hosts_some.name=<host-name>`
+    example: |
+      occtl zone get-zones --first 10 -o json
+
+      occtl zone get-zones --set-str where.local_id=<local-id> -o json
+
+      occtl zone get-zones --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-witnesses:
+    short: List witnesses
+    output:
+      default_columns: [id, name, management_ip]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl witness get-witnesses --first 10 -o json
+
+      occtl witness get-witnesses --set-str where.name_contains=xxx -o json
+
+      occtl witness get-witnesses --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-vdses:
+    short: List virtual distributed switches
+    output:
+      default_columns: [id, name, work_mode]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl vds get-vdses --first 10 -o json
+
+      occtl vds get-vdses --set-str where.name_contains=xxx -o json
+
+      occtl vds get-vdses --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-usb-devices:
+    short: List USB devices
+    output:
+      default_columns: [id, name, manufacturer]
+    long: |
+      Relation filters:
+        - cluster: `where.host.cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.host.name=<host-name>`
+    example: |
+      occtl usbdevice get-usb-devices --first 10 -o json
+
+      occtl usbdevice get-usb-devices --set-str where.name_contains=xxx -o json
+
+      occtl usbdevice get-usb-devices --set-str where.host.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-gpu-devices:
+    short: List GPU devices
+    output:
+      default_columns: [id, brand, model]
+    long: |
+      Relation filters:
+        - cluster: `where.host.cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.host.name=<host-name>`
+    example: |
+      occtl gpudevice get-gpu-devices --first 10 -o json
+
+      occtl gpudevice get-gpu-devices --set-str where.name_contains=xxx -o json
+
+      occtl gpudevice get-gpu-devices --set-str where.host.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-pci-devices:
+    short: List PCI devices
+    output:
+      default_columns: [id, name, device_type]
+    long: |
+      Relation filters:
+        - cluster: `where.host.cluster.name=<cluster-name>`
+        - vm: `where.host.vms_some.name=<vm-name>`
+        - host: `where.host.name=<host-name>`
+    example: |
+      occtl pcidevice get-pci-devices --first 10 -o json
+
+      occtl pcidevice get-pci-devices --set-str where.name_contains=xxx -o json
+
+      occtl pcidevice get-pci-devices --set-str where.host.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-snapshot-plans:
+    short: List snapshot plans
+    output:
+      default_columns: [id, name, healthy]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl snapshotplan get-snapshot-plans --first 10 -o json
+
+      occtl snapshotplan get-snapshot-plans --set-str where.name_contains=xxx -o json
+
+      occtl snapshotplan get-snapshot-plans --set-str where.cluster.hosts_some.name=<host-name> -o json
+    search_terms: [cluster, vm, host]
+  get-snapshot-groups:
+    short: List snapshot groups
+    output:
+      default_columns: [id, name, object_num]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl snapshotgroup get-snapshot-groups --first 10 -o json
+
+      occtl snapshotgroup get-snapshot-groups --set-str where.name_contains=xxx -o json
+
+      occtl snapshotgroup get-snapshot-groups --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-consistency-groups:
+    short: List consistency groups
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl consistencygroup get-consistency-groups --first 10 -o json
+
+      occtl consistencygroup get-consistency-groups --set-str where.name_contains=xxx -o json
+
+      occtl consistencygroup get-consistency-groups --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-backup-plans:
+    short: List backup plans
+    output:
+      default_columns: [id, name, status]
+    long: |
+      Relation filters:
+        - cluster: `where.backup_service.backup_clusters_some.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.vms_some.host.name=<host-name>`
+    example: |
+      occtl backupplan get-backup-plans --first 10 -o json
+
+      occtl backupplan get-backup-plans --set-str where.name_contains=xxx -o json
+
+      occtl backupplan get-backup-plans --set-str where.backup_service.backup_clusters_some.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-everoute-clusters:
+    short: List Everoute clusters
+    output:
+      default_columns: [id, name, version]
+    long: |
+      Relation filters:
+        - cluster: `where.agent_elf_clusters_some.name=<cluster-name>`
+        - vm: `where.load_balancer_service.vm_instances_some.name=<vm-name>`
+        - host: `where.agent_elf_clusters_some.hosts_some.name=<host-name>`
+    example: |
+      occtl everoutecluster get-everoute-clusters --first 10 -o json
+
+      occtl everoutecluster get-everoute-clusters --set-str where.name_contains=xxx -o json
+
+      occtl everoutecluster get-everoute-clusters --set-str where.load_balancer_service.vm_instances_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-security-policies:
+    short: List security policies
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.everoute_cluster.agent_elf_clusters_some.name=<cluster-name>`
+        - vm: `where.everoute_cluster.load_balancer_service.vm_instances_some.name=<vm-name>`
+        - host: `where.everoute_cluster.agent_elf_clusters_some.hosts_some.name=<host-name>`
+    example: |
+      occtl securitypolicy get-security-policies --first 10 -o json
+
+      occtl securitypolicy get-security-policies --set-str where.name_contains=xxx -o json
+
+      occtl securitypolicy get-security-policies --set-str where.everoute_cluster.load_balancer_service.vm_instances_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-isolation-policies:
+    short: List isolation policies
+    output:
+      default_columns: [id, mode]
+    long: |
+      Relation filters:
+        - cluster: `where.everoute_cluster.agent_elf_clusters_some.name=<cluster-name>`
+        - vm: `where.vm.name=<vm-name>`
+        - host: `where.vm.host.name=<host-name>`
+    example: |
+      occtl isolationpolicy get-isolation-policies --first 10 -o json
+
+      occtl isolationpolicy get-isolation-policies --set-str where.id=<id> -o json
+
+      occtl isolationpolicy get-isolation-policies --set-str where.everoute_cluster.agent_elf_clusters_some.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-applications:
+    short: List applications
+    output:
+      default_columns: [id, image_name, version]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.vm.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl application get-applications --first 10 -o json
+
+      occtl application get-applications --set-str where.local_id=<local-id> -o json
+
+      occtl application get-applications --set-str where.cluster.hosts_some.name=<host-name> -o json
+    search_terms: [cluster, vm, host]
+  get-entity-filters:
+    short: List entity filters
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.exec_failed_cluster_some.name=<cluster-name>`
+        - vm: `where.exec_failed_cluster_some.vms_some.name=<vm-name>`
+        - host: `where.exec_failed_cluster_some.hosts_some.name=<host-name>`
+    example: |
+      occtl entityfilter get-entity-filters --first 10 -o json
+
+      occtl entityfilter get-entity-filters --set-str where.name_contains=xxx -o json
+
+      occtl entityfilter get-entity-filters --set-str where.exec_failed_cluster_some.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  start-vm:
+    short: Start virtual machines
+    example: |
+      occtl vm start-vm --set-str where.name=demo -o json
+  shut-down-vm:
+    short: ACPI shutdown virtual machines
+    example: |
+      occtl vm shut-down-vm --set-str where.name=demo -o json
+  poweroff-vm: {short: Power off virtual machines}
+  restart-vm: {short: Restart virtual machines}
+  force-restart-vm: {short: Force restart virtual machines}
+  suspend-vm: {short: Suspend virtual machines}
+  resume-vm: {short: Resume virtual machines}
+  move-vm-to-recycle-bin: {short: Move virtual machines to the recycle bin}
+  recover-vm-from-recycle-bin: {short: Recover virtual machines from the recycle bin}
+  delete-vm: {short: Delete virtual machines}
+  get-vm-vnc-info:
+    short: Return VM VNC connection info
+  enter-maintenance-mode-pre-check: {short: Pre-check host maintenance mode}
+  enter-maintenance-mode: {short: Enter host maintenance mode}
+  exit-maintenance-mode: {short: Exit host maintenance mode}
+  get-system-audit-logs:
+    short: List system audit logs
+    output:
+      default_columns: [id, action, status, message]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl systemauditlog get-system-audit-logs --first 10 -o json
+
+      occtl systemauditlog get-system-audit-logs --set-str where.local_id=<local-id> -o json
+
+      occtl systemauditlog get-system-audit-logs --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-user-audit-logs:
+    short: List user audit logs
+    output:
+      default_columns: [id, username, action, status]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl userauditlog get-user-audit-logs --first 10 -o json
+
+      occtl userauditlog get-user-audit-logs --set-str where.id=<id> -o json
+
+      occtl userauditlog get-user-audit-logs --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-alert-rules:
+    short: List alert rules
+    output:
+      default_columns: [id, customized, disabled]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl alertrule get-alert-rules --first 10 -o json
+
+      occtl alertrule get-alert-rules --set-str where.local_id=<local-id> -o json
+
+      occtl alertrule get-alert-rules --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  resolve-alert: {short: Resolve alerts}
+  get-global-settingses:
+    short: List global settings
+    output:
+      default_columns: [id]
+    example: |
+      occtl globalsettings get-global-settingses --first 10 -o json
+
+      occtl globalsettings get-global-settingses --set-str where.id=<id> -o json
+    search_terms: []
+  get-cluster-settingses:
+    short: List cluster settings
+    output:
+      default_columns: [id, default_ha, enabled_iscsi]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl clustersettings get-cluster-settingses --first 10 -o json
+
+      occtl clustersettings get-cluster-settingses --set-str where.id=<id> -o json
+
+      occtl clustersettings get-cluster-settingses --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-cluster-storage-info:
+    short: Return cluster storage capacity
+    output:
+      default_columns: [id, name, free_data_space, used_data_space]
+  get-vm-metrics:
+    short: Query VM metrics
+  get-host-metrics:
+    short: Query host metrics
+  get-cluster-metrics:
+    short: Query cluster metrics
+  create-vm-snapshot: {short: Create VM snapshots}
+  delete-vm-snapshot: {short: Delete VM snapshots}
+  execute-snapshot-plan: {short: Execute a snapshot plan}
+  get-vm-placement-groups:
+    short: List VM placement groups
+    output:
+      default_columns: [id, name, enabled]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.vm_host_prefer_host_uuids_some.name=<host-name>`
+    example: |
+      occtl vmplacementgroup get-vm-placement-groups --first 10 -o json
+
+      occtl vmplacementgroup get-vm-placement-groups --set-str where.name_contains=xxx -o json
+
+      occtl vmplacementgroup get-vm-placement-groups --set-str where.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-security-groups:
+    short: List security groups
+    output:
+      default_columns: [id, name]
+    long: |
+      Relation filters:
+        - cluster: `where.everoute_cluster.agent_elf_clusters_some.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.vms_some.host.name=<host-name>`
+    example: |
+      occtl securitygroup get-security-groups --first 10 -o json
+
+      occtl securitygroup get-security-groups --set-str where.name_contains=xxx -o json
+
+      occtl securitygroup get-security-groups --set-str where.everoute_cluster.agent_elf_clusters_some.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
+  get-log-collections:
+    short: List log collections
+    output:
+      default_columns: [id, status, owner]
+    long: |
+      Relation filters:
+        - cluster: `where.cluster.name=<cluster-name>`
+        - vm: `where.cluster.vms_some.name=<vm-name>`
+        - host: `where.hosts_some.name=<host-name>`
+    example: |
+      occtl logcollection get-log-collections --first 10 -o json
+
+      occtl logcollection get-log-collections --set-str where.local_id=<local-id> -o json
+
+      occtl logcollection get-log-collections --set-str where.cluster.vms_some.name=<vm-name> -o json
+    search_terms: [cluster, vm, host]
+  get-upload-tasks:
+    short: List upload tasks
+    output:
+      default_columns: [id, status, resource_type]
+    example: |
+      occtl uploadtask get-upload-tasks --first 10 -o json
+
+      occtl uploadtask get-upload-tasks --set-str where.id=<id> -o json
+    search_terms: []
+  get-replication-plans:
+    short: List replication plans
+    output:
+      default_columns: [id, name, inbound]
+    long: |
+      Relation filters:
+        - cluster: `where.target_cluster.name=<cluster-name>`
+        - vm: `where.vms_some.name=<vm-name>`
+        - host: `where.target_cluster.hosts_some.name=<host-name>`
+    example: |
+      occtl replicationplan get-replication-plans --first 10 -o json
+
+      occtl replicationplan get-replication-plans --set-str where.name_contains=xxx -o json
+
+      occtl replicationplan get-replication-plans --set-str where.target_cluster.hosts_some.name=<host-name> -o json
+    search_terms: [cluster, vm, host]
+  get-discover-hosts:
+    short: Discover hosts on a cluster
+    output:
+      default_columns: [hostname, host_ip, serial, deployed]
+  get-disk-pools:
+    short: List disk pools
+    output:
+      default_columns: [id, local_id, numa_node]
+    long: |
+      Relation filters:
+        - cluster: `where.host.cluster.name=<cluster-name>`
+        - vm: `where.host.vms_some.name=<vm-name>`
+        - host: `where.host.name=<host-name>`
+    example: |
+      occtl diskpool get-disk-pools --first 10 -o json
+
+      occtl diskpool get-disk-pools --set-str where.local_id=<local-id> -o json
+
+      occtl diskpool get-disk-pools --set-str where.host.cluster.name=<cluster-name> -o json
+    search_terms: [cluster, vm, host]
