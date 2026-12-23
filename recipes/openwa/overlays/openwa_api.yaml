@@ -1,55 +1,34 @@
-# OpenWA 的 ingress 转发路径在 spec 里有缺陷：
-#
-#   "/api/ingress/{pluginId}/{instanceId}/{path}": {
-#     "get": {
-#       "parameters": [
-#         { "name": "pluginId",   "in": "path" },
-#         { "name": "instanceId", "in": "path" }
-#         // 没有 {path} 的 parameter 定义
-#       ]
-#     }
-#   }
-#
-# 模板里有 3 个变量，只声明了 2 个参数。{path} 永远无法被填充，
-# 生成的命令会带着字面量 {path} 发请求，因此这 7 个操作不可用。
-#
-# overlay 只能改已有参数、不能新增缺失参数，所以这里用 ignore 移除。
-# 上游修好后可以删掉这一段。
-#
-# 相关：lathe-registry PR #12（G10 规则抓到的问题）
 commands:
+  infra-data-controller-export-data:
+    use: infra-controller-export-data
+  infra-storage-controller-export-storage:
+    use: infra-controller-export-storage
+  infra-config-controller-get-config:
+    use: infra-controller-get-config
+  infra-status-controller-get-current-engine:
+    use: infra-controller-get-current-engine
+  infra-status-controller-get-engines:
+    use: infra-controller-get-engines
+  infra-status-controller-get-status:
+    use: infra-controller-get-status
+  infra-storage-controller-get-storage-file-count:
+    use: infra-controller-get-storage-file-count
+  infra-status-controller-health-check:
+    use: infra-controller-health-check
+  infra-data-controller-import-data:
+    use: infra-controller-import-data
+  infra-storage-controller-import-storage:
+    use: infra-controller-import-storage
+  infra-config-controller-request-restart:
+    use: infra-controller-request-restart
+  infra-config-controller-save-config:
+    use: infra-controller-save-config
   ingress-controller-receive-get:
-    match:
-      method: GET
-      path: /api/ingress/{pluginId}/{instanceId}/{path}
-    ignore: true
-  ingress-controller-receive-post:
-    match:
-      method: POST
-      path: /api/ingress/{pluginId}/{instanceId}/{path}
-    ignore: true
-  ingress-controller-receive-put:
-    match:
-      method: PUT
-      path: /api/ingress/{pluginId}/{instanceId}/{path}
-    ignore: true
-  ingress-controller-receive-delete:
-    match:
-      method: DELETE
-      path: /api/ingress/{pluginId}/{instanceId}/{path}
-    ignore: true
-  ingress-controller-receive-patch:
-    match:
-      method: PATCH
-      path: /api/ingress/{pluginId}/{instanceId}/{path}
-    ignore: true
+    mutation: write
   ingress-controller-receive-head:
-    match:
-      method: HEAD
-      path: /api/ingress/{pluginId}/{instanceId}/{path}
-    ignore: true
+    mutation: write
   ingress-controller-receive-options:
-    match:
-      method: OPTIONS
-      path: /api/ingress/{pluginId}/{instanceId}/{path}
-    ignore: true
+    mutation: write
+  session-controller-find-all:
+    output:
+      default_columns: [name, status, id, connectedAt, createdAt, lastActive]
