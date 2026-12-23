@@ -50,11 +50,13 @@ none at all, and Lathe then synthesizes names from method+path:
 | G5 | Go-safe source name | matches `^[a-z][a-z0-9_]*$` — the source name becomes a Go package name, so `mall-admin` breaks codegen |
 | G6 | Command floor | ≥ 20 generated commands, measured by really running `commands --json` — never from a static estimate |
 | G7 | Smoke intent resolves | `smoke.expect` must rank in the top 5 for `search "<smoke.intent>"`. Without `expect` the rule can only prove the search returned something, so it warns instead |
-| G8 | Agent surface | `skill install --dry-run` works (`skill: { bundle: true }`). Project-scope `skill status --json` succeeds in the temporary generated project. The recipe declares `auth.validate` or states `auth.type: none`. `auth --help` runs successfully |
+| G8 | Agent surface | `skill install --dry-run` works (`skill: { bundle: true }`), and the recipe declares `auth.validate` or states `auth.type: none`. `auth --help` alone proves nothing — Lathe mounts `auth` unconditionally |
 
 G6–G8 require really generating and running the CLI, with the recipe's overlays
-applied. A failure in the Skill status probe stops the gate with a toolchain
-error. The probe does not install a Skill in the user's project or home directory.
+applied. For G8, project-scope `skill status --json` must also succeed in the
+temporary generated project. If this probe fails, the gate stops with a
+toolchain error. The probe does not install a Skill in the user's project or
+home directory.
 
 ## Reported, not blocking
 
