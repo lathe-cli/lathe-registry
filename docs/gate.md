@@ -51,6 +51,7 @@ none at all, and Lathe then synthesizes names from method+path:
 | G6 | Command floor | ≥ 20 generated commands, measured by really running `commands --json` — never from a static estimate |
 | G7 | Smoke intent resolves | `smoke.expect` must rank in the top 5 for `search "<smoke.intent>"`. Without `expect` the rule can only prove the search returned something, so it warns instead |
 | G8 | Agent surface | `skill install --dry-run` works (`skill: { bundle: true }`), and the recipe declares `auth.validate` or states `auth.type: none`. `auth --help` alone proves nothing — Lathe mounts `auth` unconditionally |
+| G10 | Path integrity | every operation has a known HTTP method, a flag for each path variable, and the declared `base_path` prefix when present. Reject unresolved `GITEA-API-APP-SUBURL` markers even if the recipe omits `base_path` |
 
 G6–G8 require really generating and running the CLI, with the recipe's overlays
 applied. Schema validation cannot catch a bad recipe; only the built artifact

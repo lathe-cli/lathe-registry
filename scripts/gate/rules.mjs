@@ -269,15 +269,6 @@ function g9NameQuality(input) {
   return result("G9", "derived command names", "pass", `${pct}% derived names`);
 }
 
-// G10: 每条命令的 method 和 path_template 必须自洽。
-//
-// commands --json 已带 method 和完整 path_template，所以一个进程就能检查
-// 全部命令，不必为每条命令启动一次 CLI，也不必合成参数。
-//
-// 三类阻塞缺陷：
-//   - method 不是已知的 HTTP 动词
-//   - path 里有 {var} 但没有对应 flag（生成代码永远填不上这个位置）
-//   - path_template 不以配方声明的 base_path 开头（base_path 没生效）
 const KNOWN_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
 
 function g10PathIntegrity(input) {
@@ -295,6 +286,7 @@ function g10PathIntegrity(input) {
     .filter((value) => typeof value === "string" && value.length > 0);
 
   const badMethod = [];
+  const unresolvedTemplate = [];
   const missingFlag = [];
   const wrongBase = [];
 
@@ -305,6 +297,9 @@ function g10PathIntegrity(input) {
     }
 
     const path = String(command.path ?? "");
+    if (path.includes("GITEA-API-APP-SUBURL")) {
+      unresolvedTemplate.push(`${command.use}: ${path}`);
+    }
     const variables = [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]);
     const flags = new Set(command.flags ?? []);
     for (const variable of variables) {
@@ -334,6 +329,12 @@ function g10PathIntegrity(input) {
   const problems = [];
   if (badMethod.length > 0) {
     problems.push(`${badMethod.length} command(s) with an unknown HTTP method: ${badMethod.slice(0, 3).join("; ")}`);
+  }
+  if (unresolvedTemplate.length > 0) {
+    problems.push(
+      `${unresolvedTemplate.length} command(s) with an unresolved template marker: ` +
+      unresolvedTemplate.slice(0, 3).join("; ")
+    );
   }
   if (missingFlag.length > 0) {
     problems.push(`${missingFlag.length} command(s) with an unfillable path variable: ${missingFlag.slice(0, 3).join("; ")}`);
