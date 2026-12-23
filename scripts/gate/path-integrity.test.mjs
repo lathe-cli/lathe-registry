@@ -106,6 +106,17 @@ test("G10 does not enforce a prefix when the recipe declares no base_path", () =
   assert.equal(g10.status, "pass");
 });
 
+test("G10 rejects an unresolved Gitea template marker without a base_path", () => {
+  const evaluation = evaluate(makeInput({
+    basePath: null,
+    commands: pad([{ use: "get-version", method: "GET", path: "/GITEA-API-APP-SUBURL/api/v1/version", flags: [] }])
+  }));
+  const g10 = ruleOf(evaluation, "G10");
+  assert.equal(g10.status, "fail");
+  assert.match(g10.detail, /unresolved template marker/);
+  assert.equal(evaluation.verdict, "NO-GO");
+});
+
 test("G10 is skipped when the probe carries no command list", () => {
   const input = makeInput({ commands: [] });
   delete input.probe.commands;
