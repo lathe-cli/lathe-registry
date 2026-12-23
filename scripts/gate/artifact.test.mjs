@@ -29,7 +29,18 @@ test("createCliArchive preserves an executable CLI payload", async () => {
   await fs.mkdir(extracted);
   await tar.x({ file: archive, cwd: extracted });
 
-  assert.equal((await fs.stat(path.join(extracted, "answer"))).mode & 0o111, 0o111);
+  let mode;
+  await tar.t({
+    file: archive,
+    onReadEntry(entry) {
+      mode = entry.mode;
+    }
+  });
+  assert.equal(mode & 0o777, 0o755);
+  assert.equal(await fs.readFile(path.join(extracted, "answer"), "utf8"), "#!/bin/sh\n");
+  if (process.platform !== "win32") {
+    assert.equal((await fs.stat(path.join(extracted, "answer"))).mode & 0o111, 0o111);
+  }
   assert.match(artifact.sha256, /^sha256:[0-9a-f]{64}$/);
   assert.equal(artifact.size, (await fs.stat(archive)).size);
 });

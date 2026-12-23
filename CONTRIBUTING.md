@@ -41,6 +41,21 @@ It scans the repo, generates a CLI with a real Lathe, runs the admission rules,
 and writes a recipe skeleton under `.local/preflight/<name>/`. `docs/gate.md`
 explains every rule and why its threshold sits where it does.
 
+On Windows, enable Git long paths before you clone API specifications such as Gitea.
+
+```powershell
+git config --global core.longpaths true
+```
+
+Install Node.js, Go, and the Lathe version pinned in `.github/workflows/validate.yml`.
+Run the local gate with the same commands on Windows, macOS, and Linux.
+
+```sh
+npm ci
+npm test
+node scripts/gate.mjs --recipes gitea
+```
+
 ## Generated outputs
 
 Only `recipes/<name>/` belongs in git. Everything else is regenerated:

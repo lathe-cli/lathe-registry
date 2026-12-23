@@ -58,13 +58,14 @@ function runtimeProbeFailure(stage, result, detail) {
   };
 }
 
-// Scanned directly rather than shelling out: `command` is a shell builtin with
-// no binary on most Linux distributions, so spawning it works on macOS and
-// fails everywhere else.
+function executableName(bin) {
+  return process.platform === "win32" ? `${bin}.exe` : bin;
+}
+
 async function which(bin) {
   for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
     if (!dir) continue;
-    const candidate = path.join(dir, bin);
+    const candidate = path.join(dir, executableName(bin));
     try {
       await fs.access(candidate, fsConstants.X_OK);
       return candidate;
@@ -170,7 +171,8 @@ export async function generateAndProbe({ latheBin, cliName, cliYaml, sourcesYaml
     };
   }
 
-  const build = await run("go", ["build", "-o", path.join(projectDir, "cli-bin"), `./cmd/${cliName}`], {
+  const cliBin = path.join(projectDir, executableName("cli-bin"));
+  const build = await run("go", ["build", "-o", cliBin, `./cmd/${cliName}`], {
     cwd: projectDir
   });
   if (build.code !== 0) {
@@ -181,7 +183,6 @@ export async function generateAndProbe({ latheBin, cliName, cliYaml, sourcesYaml
     };
   }
 
-  const cliBin = path.join(projectDir, "cli-bin");
   const probe = { generated: true, failure: null, projectDir, cliBin, skillDir: path.join(projectDir, "skills", cliName) };
 
   const catalogRun = await run(cliBin, ["commands", "--json"]);
@@ -243,6 +244,15 @@ export async function generateAndProbe({ latheBin, cliName, cliYaml, sourcesYaml
   // --dry-run is mandatory: the real install writes into the user's agent dirs.
   const skill = await run(cliBin, ["skill", "install", "--scope", "user", "--agent", "codex", "--dry-run", "--yes"]);
   probe.skillInstallOk = skill.code === 0;
+  if (probe.skillInstallOk) {
+    const status = await run(cliBin, ["skill", "status", "--scope", "project", "--agent", "codex", "--json"], {
+      cwd: projectDir
+    });
+    if (status.code !== 0) {
+      probe.failure = runtimeProbeFailure("skill status --json", status);
+      return probe;
+    }
+  }
   const auth = await run(cliBin, ["auth", "--help"]);
   if (auth.code !== 0) {
     probe.failure = runtimeProbeFailure("auth --help", auth);

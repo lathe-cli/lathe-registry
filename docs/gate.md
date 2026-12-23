@@ -54,8 +54,10 @@ none at all, and Lathe then synthesizes names from method+path:
 | G10 | Path integrity | every operation has a known HTTP method, a flag for each path variable, and the declared `base_path` prefix when present. Reject unresolved `GITEA-API-APP-SUBURL` markers even if the recipe omits `base_path` |
 
 G6–G8 require really generating and running the CLI, with the recipe's overlays
-applied. Schema validation cannot catch a bad recipe; only the built artifact
-can.
+applied. For G8, project-scope `skill status --json` must also succeed in the
+temporary generated project. If this probe fails, the gate stops with a
+toolchain error. The probe does not install a Skill in the user's project or
+home directory.
 
 ## Reported, not blocking
 

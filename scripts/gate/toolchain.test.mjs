@@ -1,68 +1,88 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
 import { evaluate } from "./rules.mjs";
-import { generateAndProbe } from "./toolchain.mjs";
+import { generateAndProbe, resolveBin } from "./toolchain.mjs";
 
 test("generateAndProbe preserves a CLI runtime failure", async () => {
   const temp = await fs.mkdtemp(path.join(os.tmpdir(), "lathe-toolchain-test-"));
   const binDir = path.join(temp, "bin");
-  const latheBin = path.join(binDir, "lathe");
-  const goBin = path.join(binDir, "go");
+  const suffix = process.platform === "win32" ? ".exe" : "";
+  const latheBin = path.join(binDir, `lathe${suffix}`);
+  const goBin = path.join(binDir, `go${suffix}`);
+  const source = path.join(temp, "fixture.go");
   const oldPath = process.env.PATH;
+  const oldFailure = process.env.LATHE_REGISTRY_TEST_FAILURE;
 
   try {
     await fs.mkdir(binDir);
-    await fs.writeFile(
-      latheBin,
-      `#!/bin/sh
-if [ "$1" = "init" ]; then
-  mkdir -p "$2/cmd/demo" "$2/specs"
-fi
-exit 0
-`
-    );
-    await fs.writeFile(
-      goBin,
-      `#!/bin/sh
-while [ "$1" != "" ]; do
-  if [ "$1" = "-o" ]; then
-    shift
-    output="$1"
-    break
-  fi
-  shift
-done
-cat > "$output" <<'EOF'
-#!/bin/sh
-echo "panic: catalog exploded" >&2
-echo "stack 1" >&2
-echo "stack 2" >&2
-echo "stack 3" >&2
-echo "stack 4" >&2
-echo "stack 5" >&2
-echo "stack 6" >&2
-echo "stack 7" >&2
-echo "stack tail" >&2
-exit 17
-EOF
-chmod +x "$output"
-`
-    );
-    await fs.chmod(latheBin, 0o755);
-    await fs.chmod(goBin, 0o755);
+    await fs.writeFile(source, `package main
+
+import (
+    "fmt"
+    "os"
+    "path/filepath"
+    "strings"
+)
+
+func main() {
+    executable, err := os.Executable()
+    if err != nil { panic(err) }
+    switch strings.TrimSuffix(filepath.Base(executable), ".exe") {
+    case "lathe":
+        if os.Args[1] == "init" {
+            if err := os.MkdirAll(filepath.Join(os.Args[2], "cmd", "demo"), 0755); err != nil { panic(err) }
+            if err := os.MkdirAll(filepath.Join(os.Args[2], "specs"), 0755); err != nil { panic(err) }
+        }
+    case "go":
+        for i, arg := range os.Args {
+            if arg == "-o" {
+                data, err := os.ReadFile(executable)
+                if err != nil { panic(err) }
+                if err := os.WriteFile(os.Args[i+1], data, 0755); err != nil { panic(err) }
+                return
+            }
+        }
+    default:
+        if os.Getenv("LATHE_REGISTRY_TEST_FAILURE") == "skill-status" {
+            if os.Args[1] == "commands" {
+                fmt.Println(\`{"commands":[]}\`)
+                return
+            }
+            if os.Args[1] == "skill" && os.Args[2] == "status" {
+                fmt.Fprintln(os.Stderr, "invalid-skill-name")
+                os.Exit(17)
+            }
+            return
+        }
+        fmt.Fprintln(os.Stderr, "panic: catalog exploded")
+        for i := 1; i <= 7; i++ {
+            fmt.Fprintln(os.Stderr, "stack", i)
+        }
+        fmt.Fprintln(os.Stderr, "stack tail")
+        os.Exit(17)
+    }
+}
+`);
+    execFileSync("go", ["build", "-o", latheBin, source]);
+    await fs.copyFile(latheBin, goBin);
     process.env.PATH = `${binDir}${path.delimiter}${oldPath}`;
 
-    const probe = await generateAndProbe({
+    assert.equal(await resolveBin("lathe", "LATHE_TEST_BIN"), latheBin);
+
+    process.env.LATHE_REGISTRY_TEST_FAILURE = "catalog";
+    const options = {
       latheBin,
       cliName: "demo",
       cliYaml: "cli:\n  name: demo\n",
       sourcesYaml: "sources: {}\n",
       workdir: path.join(temp, "work")
-    });
+    };
+    const probe = await generateAndProbe(options);
 
     assert.equal(probe.generated, true);
     assert.equal(probe.failure?.kind, "runtime");
@@ -70,7 +90,16 @@ chmod +x "$output"
     assert.equal(probe.failure?.exitCode, 17);
     assert.match(probe.failure?.message ?? "", /panic: catalog exploded/);
     assert.match(probe.failure?.message ?? "", /stack tail/);
+
+    process.env.LATHE_REGISTRY_TEST_FAILURE = "skill-status";
+    const status = await generateAndProbe({ ...options, workdir: path.join(temp, "status") });
+    assert.equal(status.skillInstallOk, true);
+    assert.equal(status.failure?.stage, "skill status --json");
+    assert.equal(status.failure?.exitCode, 17);
+    assert.match(status.failure?.message ?? "", /invalid-skill-name/);
   } finally {
+    if (oldFailure === undefined) delete process.env.LATHE_REGISTRY_TEST_FAILURE;
+    else process.env.LATHE_REGISTRY_TEST_FAILURE = oldFailure;
     process.env.PATH = oldPath;
     await fs.rm(temp, { recursive: true, force: true });
   }
