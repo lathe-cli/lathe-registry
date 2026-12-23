@@ -18,8 +18,15 @@ export async function createCliArchive(binaryPath, archivePath, binaryName) {
 
   await fs.mkdir(stagingDir, { recursive: true });
   await fs.copyFile(binaryPath, stagedBinary);
-  await fs.chmod(stagedBinary, 0o755);
-  await tar.c({ file: archivePath, cwd: stagingDir, gzip: true, portable: true }, [binaryName]);
+  await tar.c({
+    file: archivePath,
+    cwd: stagingDir,
+    gzip: true,
+    portable: true,
+    onWriteEntry(entry) {
+      entry.stat.mode = (entry.stat.mode & ~0o777) | 0o755;
+    }
+  }, [binaryName]);
   const archive = await fs.readFile(archivePath);
   return {
     sha256: `sha256:${crypto.createHash("sha256").update(archive).digest("hex")}`,
